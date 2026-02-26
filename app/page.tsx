@@ -17,7 +17,9 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
-import { FiCopy, FiCheck, FiSend, FiMessageSquare, FiFileText, FiTarget, FiLayers, FiList, FiUsers, FiMail, FiHelpCircle, FiServer, FiZap, FiEdit3 } from 'react-icons/fi'
+import { FiCopy, FiCheck, FiSend, FiMessageSquare, FiFileText, FiTarget, FiLayers, FiList, FiUsers, FiMail, FiHelpCircle, FiServer, FiZap, FiEdit3, FiExternalLink, FiDownload, FiChevronDown, FiChevronUp } from 'react-icons/fi'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 // ---- TypeScript Interfaces ----
 
@@ -316,6 +318,352 @@ function formatAllForCopy(data: GeneratedLandingPage): string {
     formatFAQForCopy(data.faq_section),
     formatHostingForCopy(data.hosting_guide),
   ].filter(Boolean).join('\n\n')
+}
+
+// ---- Bolt AI Export Formatters ----
+
+interface BoltSegment {
+  id: string
+  label: string
+  icon: string
+  content: string
+}
+
+function buildBoltSegments(data: GeneratedLandingPage, productName: string): BoltSegment[] {
+  const segments: BoltSegment[] = []
+
+  // Full prompt segment
+  segments.push({
+    id: 'full-prompt',
+    label: 'Full Bolt AI Prompt',
+    icon: 'prompt',
+    content: buildFullBoltPrompt(data, productName),
+  })
+
+  // Hero
+  if (data.hero_section) {
+    segments.push({
+      id: 'hero',
+      label: 'Hero Section',
+      icon: 'hero',
+      content: `## Hero Section
+
+**Headline:**
+${data.hero_section.headline ?? ''}
+
+**Subheadline:**
+${data.hero_section.subheadline ?? ''}
+
+---
+Build a full-width hero section with:
+- The headline as a large, bold H1
+- The subheadline as a softer paragraph beneath it
+- A centered email signup form (input + CTA button)
+- Dark gradient or solid background with high contrast text`,
+    })
+  }
+
+  // Problem
+  if (data.problem_statement) {
+    const points = Array.isArray(data.problem_statement.pain_points) ? data.problem_statement.pain_points : []
+    segments.push({
+      id: 'problem',
+      label: 'Problem Statement',
+      icon: 'problem',
+      content: `## Problem Statement Section
+
+**Section Title:** ${data.problem_statement.title ?? ''}
+
+**Body Copy:**
+${data.problem_statement.content ?? ''}
+
+**Pain Points (render as bullet list or icon cards):**
+${points.map((p, i) => `${i + 1}. ${p}`).join('\n')}
+
+---
+Build a section that highlights the user's pain points. Use either:
+- A bulleted list with subtle icons, or
+- Individual cards in a grid layout
+Keep the tone empathetic and relatable.`,
+    })
+  }
+
+  // Features
+  if (data.solution_features) {
+    const features = Array.isArray(data.solution_features.features) ? data.solution_features.features : []
+    segments.push({
+      id: 'features',
+      label: 'Solution & Features',
+      icon: 'features',
+      content: `## Solution & Features Section
+
+**Section Title:** ${data.solution_features.title ?? ''}
+
+**Intro:** ${data.solution_features.intro ?? ''}
+
+**Features (render as feature cards in a grid):**
+${features.map((f, i) => `${i + 1}. **${f.name ?? ''}** - ${f.description ?? ''}`).join('\n')}
+
+---
+Build a features section with:
+- Section title and intro paragraph at the top
+- Feature cards in a 2-column or 3-column responsive grid
+- Each card has a bold feature name and description
+- Use subtle icons or colored accents per card`,
+    })
+  }
+
+  // How it works
+  if (data.how_it_works) {
+    const steps = Array.isArray(data.how_it_works.steps) ? data.how_it_works.steps : []
+    segments.push({
+      id: 'howitworks',
+      label: 'How It Works',
+      icon: 'steps',
+      content: `## How It Works Section
+
+**Section Title:** ${data.how_it_works.title ?? ''}
+
+**Steps:**
+${steps.map(s => `Step ${s.step_number ?? ''}: **${s.title ?? ''}** - ${s.description ?? ''}`).join('\n')}
+
+---
+Build a numbered steps section with:
+- Horizontal stepper layout on desktop, vertical on mobile
+- Each step has a circled number, bold title, and description
+- Use connecting lines or arrows between steps
+- Clean, minimal design`,
+    })
+  }
+
+  // Social proof
+  if (data.social_proof) {
+    const phs = Array.isArray(data.social_proof.placeholders) ? data.social_proof.placeholders : []
+    segments.push({
+      id: 'socialproof',
+      label: 'Social Proof',
+      icon: 'social',
+      content: `## Social Proof Section
+
+**Section Title:** ${data.social_proof.title ?? ''}
+
+**Placeholder Testimonials/Stats:**
+${phs.map(p => `- [${p.type ?? ''}] ${p.template ?? ''}\n  Note: ${p.guidance ?? ''}`).join('\n')}
+
+---
+Build a social proof section with:
+- Testimonial cards with quote marks and placeholder avatar
+- A stats bar or badge for numeric social proof
+- Styled as a trust-building section with subtle background difference`,
+    })
+  }
+
+  // CTA
+  if (data.email_signup_cta) {
+    segments.push({
+      id: 'cta',
+      label: 'Email Signup CTA',
+      icon: 'cta',
+      content: `## Email Signup CTA Section
+
+**Headline:** ${data.email_signup_cta.headline ?? ''}
+**Supporting Copy:** ${data.email_signup_cta.supporting_copy ?? ''}
+**Button Text:** ${data.email_signup_cta.button_text ?? ''}
+**Privacy Note:** ${data.email_signup_cta.privacy_note ?? ''}
+
+---
+Build a conversion-focused CTA section with:
+- Bold headline centered
+- Supporting copy beneath
+- Email input field + CTA button (use the button text above)
+- Small privacy disclaimer text below the form
+- Contrasting background color to make it stand out`,
+    })
+  }
+
+  // FAQ
+  if (data.faq_section) {
+    const faqs = Array.isArray(data.faq_section.faqs) ? data.faq_section.faqs : []
+    segments.push({
+      id: 'faq',
+      label: 'FAQ',
+      icon: 'faq',
+      content: `## FAQ Section
+
+**Section Title:** ${data.faq_section.title ?? ''}
+
+**Questions & Answers:**
+${faqs.map((f, i) => `${i + 1}. **Q: ${f.question ?? ''}**\n   A: ${f.answer ?? ''}`).join('\n\n')}
+
+---
+Build an FAQ section with:
+- Accordion/collapsible style (click to expand answers)
+- Clean typography, readable line height
+- Section title at the top`,
+    })
+  }
+
+  // Hosting guide
+  if (data.hosting_guide) {
+    const platforms = Array.isArray(data.hosting_guide.platforms) ? data.hosting_guide.platforms : []
+    segments.push({
+      id: 'hosting',
+      label: 'Hosting Guide',
+      icon: 'hosting',
+      content: `## Free Hosting Guide Section
+
+**Section Title:** ${data.hosting_guide.title ?? ''}
+**Intro:** ${data.hosting_guide.intro ?? ''}
+
+**Platforms:**
+${platforms.map(p => {
+  const steps = Array.isArray(p.steps) ? p.steps : []
+  return `### ${p.name ?? ''}\n${steps.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}\n  Tip: ${p.tip ?? ''}`
+}).join('\n\n')}
+
+**Email Capture Tip:** ${data.hosting_guide.email_capture_tip ?? ''}
+
+---
+Build a guide section with:
+- Tab-based or card-based layout per hosting platform
+- Numbered steps per platform
+- Highlighted tips
+- This section is informational and helps the founder deploy`,
+    })
+  }
+
+  return segments
+}
+
+function buildFullBoltPrompt(data: GeneratedLandingPage, productName: string): string {
+  const hero = data.hero_section
+  const problem = data.problem_statement
+  const features = data.solution_features
+  const hiw = data.how_it_works
+  const social = data.social_proof
+  const cta = data.email_signup_cta
+  const faq = data.faq_section
+  const hosting = data.hosting_guide
+
+  const featuresList = Array.isArray(features?.features)
+    ? features.features.map((f, i) => `${i + 1}. **${f.name ?? ''}**: ${f.description ?? ''}`).join('\n')
+    : ''
+
+  const stepsList = Array.isArray(hiw?.steps)
+    ? hiw.steps.map(s => `- Step ${s.step_number ?? ''}: **${s.title ?? ''}** -- ${s.description ?? ''}`).join('\n')
+    : ''
+
+  const socialList = Array.isArray(social?.placeholders)
+    ? social.placeholders.map(p => `- [${p.type ?? ''}] ${p.template ?? ''}`).join('\n')
+    : ''
+
+  const faqList = Array.isArray(faq?.faqs)
+    ? faq.faqs.map((f, i) => `${i + 1}. **Q:** ${f.question ?? ''}\n   **A:** ${f.answer ?? ''}`).join('\n\n')
+    : ''
+
+  const painList = Array.isArray(problem?.pain_points)
+    ? problem.pain_points.map(p => `- ${p}`).join('\n')
+    : ''
+
+  const platformsList = Array.isArray(hosting?.platforms)
+    ? hosting.platforms.map(p => {
+        const steps = Array.isArray(p.steps) ? p.steps.map((s, i) => `  ${i + 1}. ${s}`).join('\n') : ''
+        return `**${p.name ?? ''}:**\n${steps}\n  Tip: ${p.tip ?? ''}`
+      }).join('\n\n')
+    : ''
+
+  return `Build me a modern, conversion-optimized landing page for "${productName}" using React/Next.js with Tailwind CSS. The page should be a single-page design optimized for email signup capture. Use a dark, professional theme.
+
+Here is the complete copy and content for each section. Build the page with these exact words:
+
+---
+
+## 1. HERO SECTION (Full-width, above the fold)
+
+**Headline:** ${hero?.headline ?? ''}
+**Subheadline:** ${hero?.subheadline ?? ''}
+
+Include a centered email signup form with an input field and a CTA button that says "${cta?.button_text ?? 'Get Early Access'}".
+
+---
+
+## 2. PROBLEM STATEMENT SECTION
+
+**Title:** ${problem?.title ?? ''}
+**Body:** ${problem?.content ?? ''}
+
+**Pain Points (show as a visual list with icons or bullet cards):**
+${painList}
+
+---
+
+## 3. SOLUTION & FEATURES SECTION
+
+**Title:** ${features?.title ?? ''}
+**Intro:** ${features?.intro ?? ''}
+
+**Features (render as cards in a responsive grid):**
+${featuresList}
+
+---
+
+## 4. HOW IT WORKS SECTION
+
+**Title:** ${hiw?.title ?? ''}
+
+**Steps (render as a numbered horizontal flow on desktop):**
+${stepsList}
+
+---
+
+## 5. SOCIAL PROOF SECTION
+
+**Title:** ${social?.title ?? ''}
+
+**Content (use as placeholder testimonials/stats):**
+${socialList}
+
+---
+
+## 6. EMAIL SIGNUP CTA SECTION (conversion-focused, contrasting background)
+
+**Headline:** ${cta?.headline ?? ''}
+**Copy:** ${cta?.supporting_copy ?? ''}
+**Button Text:** ${cta?.button_text ?? ''}
+**Privacy Note:** ${cta?.privacy_note ?? ''}
+
+---
+
+## 7. FAQ SECTION (use an accordion/collapsible pattern)
+
+**Title:** ${faq?.title ?? ''}
+
+${faqList}
+
+---
+
+## 8. FOOTER WITH HOSTING GUIDE
+
+**Title:** ${hosting?.title ?? ''}
+**Intro:** ${hosting?.intro ?? ''}
+
+${platformsList}
+
+**Email Capture Tip:** ${hosting?.email_capture_tip ?? ''}
+
+---
+
+## DESIGN REQUIREMENTS:
+- Single page, responsive (mobile-first)
+- Dark professional theme (deep slate/navy background, white text, blue accents)
+- Sharp edges (0 border radius)
+- Email signup form in hero AND dedicated CTA section
+- Smooth scroll navigation
+- Sections clearly separated with visual hierarchy
+- Use modern, clean typography
+- Optimize for conversion -- the primary goal is email capture
+- Include a sticky navigation bar with section links
+- No login/signup functionality needed -- this is a validation landing page`
 }
 
 // ---- Inline Section Components ----
@@ -631,6 +979,151 @@ function HostingGuideCard({ data, copiedSection, onCopy }: {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+// ---- Bolt AI Export Dialog ----
+
+function BoltExportDialog({ data, productName, copiedSection, onCopy }: {
+  data: GeneratedLandingPage
+  productName: string
+  copiedSection: string | null
+  onCopy: (key: string, content: string) => void
+}) {
+  const [expandedSegment, setExpandedSegment] = useState<string | null>(null)
+  const segments = buildBoltSegments(data, productName)
+
+  const toggleSegment = (id: string) => {
+    setExpandedSegment(prev => prev === id ? null : id)
+  }
+
+  const segmentIconMap: Record<string, React.ReactNode> = {
+    prompt: <FiExternalLink className="h-3.5 w-3.5" />,
+    hero: <FiFileText className="h-3.5 w-3.5" />,
+    problem: <FiTarget className="h-3.5 w-3.5" />,
+    features: <FiLayers className="h-3.5 w-3.5" />,
+    steps: <FiList className="h-3.5 w-3.5" />,
+    social: <FiUsers className="h-3.5 w-3.5" />,
+    cta: <FiMail className="h-3.5 w-3.5" />,
+    faq: <FiHelpCircle className="h-3.5 w-3.5" />,
+    hosting: <FiServer className="h-3.5 w-3.5" />,
+  }
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="rounded-none text-xs h-8 border-border gap-1.5"
+        >
+          <FiExternalLink className="h-3.5 w-3.5" />
+          Export for Bolt AI
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="rounded-none max-w-2xl max-h-[85vh] overflow-hidden flex flex-col bg-card border-border p-0">
+        <DialogHeader className="p-4 pb-3 border-b border-border">
+          <DialogTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <FiExternalLink className="h-4 w-4 text-[hsl(212,96%,57%)]" />
+            Export for Bolt AI
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            Copy the full prompt or individual sections to paste into Bolt AI. The full prompt includes build instructions and all content.
+          </p>
+        </DialogHeader>
+
+        <Tabs defaultValue="full" className="flex-1 overflow-hidden flex flex-col">
+          <div className="px-4 pt-2">
+            <TabsList className="rounded-none w-full bg-secondary h-9">
+              <TabsTrigger value="full" className="rounded-none text-xs flex-1 data-[state=active]:bg-card">
+                Full Prompt
+              </TabsTrigger>
+              <TabsTrigger value="segments" className="rounded-none text-xs flex-1 data-[state=active]:bg-card">
+                By Section
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="full" className="flex-1 overflow-hidden flex flex-col mt-0 px-4 pb-4">
+            <div className="flex items-center justify-between py-3">
+              <p className="text-xs text-muted-foreground">
+                Complete prompt with all sections and build instructions
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-none text-xs h-7 border-border"
+                onClick={() => onCopy('bolt-full', segments[0]?.content ?? '')}
+              >
+                {copiedSection === 'bolt-full' ? (
+                  <span className="flex items-center gap-1.5"><FiCheck className="h-3 w-3 text-green-400" /> Copied</span>
+                ) : (
+                  <span className="flex items-center gap-1.5"><FiCopy className="h-3 w-3" /> Copy Full Prompt</span>
+                )}
+              </Button>
+            </div>
+            <ScrollArea className="flex-1 border border-border rounded-none">
+              <pre className="p-4 text-xs text-muted-foreground font-mono whitespace-pre-wrap leading-relaxed">
+                {segments[0]?.content ?? ''}
+              </pre>
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="segments" className="flex-1 overflow-hidden flex flex-col mt-0 px-4 pb-4">
+            <div className="flex items-center justify-between py-3">
+              <p className="text-xs text-muted-foreground">
+                Copy individual sections with their build instructions
+              </p>
+            </div>
+            <ScrollArea className="flex-1">
+              <div className="space-y-2 pr-2">
+                {segments.slice(1).map(seg => (
+                  <div key={seg.id} className="border border-border rounded-none overflow-hidden">
+                    <div
+                      className="flex items-center justify-between px-3 py-2.5 bg-secondary/50 cursor-pointer hover:bg-secondary/80 transition-colors"
+                      onClick={() => toggleSegment(seg.id)}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[hsl(212,96%,57%)]">
+                          {segmentIconMap[seg.icon] ?? <FiFileText className="h-3.5 w-3.5" />}
+                        </span>
+                        <span className="text-xs font-medium text-foreground">{seg.label}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                          onClick={(e) => { e.stopPropagation(); onCopy(`bolt-${seg.id}`, seg.content) }}
+                        >
+                          {copiedSection === `bolt-${seg.id}` ? (
+                            <FiCheck className="h-3 w-3 text-green-400" />
+                          ) : (
+                            <FiCopy className="h-3 w-3" />
+                          )}
+                        </Button>
+                        {expandedSegment === seg.id ? (
+                          <FiChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+                        ) : (
+                          <FiChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                        )}
+                      </div>
+                    </div>
+                    {expandedSegment === seg.id && (
+                      <div className="border-t border-border">
+                        <pre className="p-3 text-xs text-muted-foreground font-mono whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">
+                          {seg.content}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -986,18 +1479,26 @@ Please provide the updated sections. Keep all sections that don't need changes.`
                       </p>
                     </div>
                     {activeData && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-none text-xs h-8 border-border"
-                        onClick={handleCopyAll}
-                      >
-                        {copiedSection === 'all' ? (
-                          <span className="flex items-center gap-1.5"><FiCheck className="h-3.5 w-3.5 text-green-400" /> Copied</span>
-                        ) : (
-                          <span className="flex items-center gap-1.5"><FiCopy className="h-3.5 w-3.5" /> Copy All</span>
-                        )}
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <BoltExportDialog
+                          data={activeData}
+                          productName={productName}
+                          copiedSection={copiedSection}
+                          onCopy={handleCopy}
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="rounded-none text-xs h-8 border-border"
+                          onClick={handleCopyAll}
+                        >
+                          {copiedSection === 'all' ? (
+                            <span className="flex items-center gap-1.5"><FiCheck className="h-3.5 w-3.5 text-green-400" /> Copied</span>
+                          ) : (
+                            <span className="flex items-center gap-1.5"><FiCopy className="h-3.5 w-3.5" /> Copy All</span>
+                          )}
+                        </Button>
+                      </div>
                     )}
                   </div>
 
