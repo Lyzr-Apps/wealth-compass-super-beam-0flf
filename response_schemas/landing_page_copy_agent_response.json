@@ -1,0 +1,152 @@
+{
+  "agent_name": "Landing Page Copy Agent",
+  "agent_id": "69a019e68b888baee3576ccb",
+  "description": "Generates conversion-optimized landing page copy with empowerment-driven messaging for a financial planning platform, including hero section, feature highlights, email signup CTA, social proof placeholders, FAQ, and a free hosting deployment guide. Tailored for India's rising middle class audience and designed to appeal to both potential users and investors.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "hero_section": {
+      "headline": "string",
+      "subheadline": "string"
+    },
+    "problem_statement": {
+      "title": "string",
+      "content": "string",
+      "pain_points": [
+        "string"
+      ]
+    },
+    "solution_features": {
+      "title": "string",
+      "intro": "string",
+      "features": [
+        {
+          "name": "string",
+          "description": "string"
+        }
+      ]
+    },
+    "how_it_works": {
+      "title": "string",
+      "steps": [
+        {
+          "step_number": "string",
+          "title": "string",
+          "description": "string"
+        }
+      ]
+    },
+    "social_proof": {
+      "title": "string",
+      "placeholders": [
+        {
+          "type": "string",
+          "template": "string",
+          "guidance": "string"
+        }
+      ]
+    },
+    "email_signup_cta": {
+      "headline": "string",
+      "supporting_copy": "string",
+      "button_text": "string",
+      "privacy_note": "string"
+    },
+    "faq_section": {
+      "title": "string",
+      "faqs": [
+        {
+          "question": "string",
+          "answer": "string"
+        }
+      ]
+    },
+    "hosting_guide": {
+      "title": "string",
+      "intro": "string",
+      "platforms": [
+        {
+          "name": "string",
+          "steps": [
+            "string"
+          ],
+          "tip": "string"
+        }
+      ],
+      "email_capture_tip": "string"
+    }
+  },
+  "example_response": {
+    "hero_section": {
+      "headline": "sample string",
+      "subheadline": "sample string"
+    },
+    "problem_statement": {
+      "title": "sample string",
+      "content": "sample string",
+      "pain_points": [
+        "sample string"
+      ]
+    },
+    "solution_features": {
+      "title": "sample string",
+      "intro": "sample string",
+      "features": [
+        {
+          "name": "sample string",
+          "description": "sample string"
+        }
+      ]
+    },
+    "how_it_works": {
+      "title": "sample string",
+      "steps": [
+        {
+          "step_number": "sample string",
+          "title": "sample string",
+          "description": "sample string"
+        }
+      ]
+    },
+    "social_proof": {
+      "title": "sample string",
+      "placeholders": [
+        {
+          "type": "sample string",
+          "template": "sample string",
+          "guidance": "sample string"
+        }
+      ]
+    },
+    "email_signup_cta": {
+      "headline": "sample string",
+      "supporting_copy": "sample string",
+      "button_text": "sample string",
+      "privacy_note": "sample string"
+    },
+    "faq_section": {
+      "title": "sample string",
+      "faqs": [
+        {
+          "question": "sample string",
+          "answer": "sample string"
+        }
+      ]
+    },
+    "hosting_guide": {
+      "title": "sample string",
+      "intro": "sample string",
+      "platforms": [
+        {
+          "name": "sample string",
+          "steps": [
+            "sample string"
+          ],
+          "tip": "sample string"
+        }
+      ],
+      "email_capture_tip": "sample string"
+    }
+  }
+}
